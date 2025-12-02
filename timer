@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini B&W Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Strict Black and White Palette */
+        :root {
+            --TEXT: #000000;
+            --BG: #FFFFFF;
+            --WARNING: #FF0000; 
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--BG);
+            color: var(--TEXT);
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Vertically center content */
+            min-height: 100%; /* Takes available height in the embed */
+            margin: 0;
+            padding: 0; /* Remove external padding for maximum control and centering */
+            box-sizing: border-box;
+        }
+
+        .timer-widget {
+            max-width: 100%;
+            width: 380px; 
+            background-color: var(--BG);
+            border-radius: 4px; 
+            border: 2px solid var(--TEXT);
+            box-shadow: 2px 2px 0px 0px var(--TEXT); /* Subtle shadow */
+            padding: 15px; /* EQUAL PADDING: Increased for better visual balance */
+            text-align: center;
+            position: relative;
+            margin: 5px auto; /* Small external top/bottom margin for a safety border */
+        }
+        
+        .countdown {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 2.2rem; 
+            font-weight: 700; 
+            color: var(--TEXT);
+            margin-bottom: 0.8rem; /* Adjusted internal spacing */
+            padding: 6px 10px; 
+            background-color: var(--BG);
+            border-radius: 4px;
+            display: inline-block;
+            border: 2px dashed var(--TEXT);
+        }
+
+        .countdown.finished {
+            color: var(--WARNING);
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0.7; transform: scale(0.98); }
+        }
+
+        .timer-btn {
+            padding: 4px 12px; 
+            border-radius: 4px; 
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            background-color: var(--BG);
+            border: 2px solid var(--TEXT);
+            color: var(--TEXT);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.7rem; 
+            white-space: nowrap;
+            box-shadow: 1px 1px 0px 0px var(--TEXT); /* Little shadow */
+        }
+
+        .timer-btn:hover {
+            background-color: var(--TEXT);
+            color: var(--BG);
+            transform: translateY(-1px); 
+            box-shadow: 0.5px 0.5px 0px 0px var(--TEXT); 
+        }
+        .timer-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        /* Specific styles for Start/Pause button */
+        #start-pause-btn {
+            background-color: var(--TEXT);
+            color: var(--BG);
+        }
+        #start-pause-btn:hover {
+            background-color: var(--TEXT);
+            color: var(--BG);
+        }
+        #start-pause-btn.active-pause {
+            background-color: var(--BG);
+            color: var(--TEXT);
+            border: 2px solid var(--TEXT);
+        }
+
+        /* Status message styling */
+        #timer-status {
+            font-size: 0.8rem; 
+            font-style: italic;
+            color: var(--TEXT);
+            margin-top: 0.3rem; 
+            margin-bottom: 0.3rem; 
+            min-height: 1.5rem;
+            transition: color 0.3s ease;
+        }
+        #timer-status.warning {
+            color: var(--WARNING);
+            font-weight: bold;
+        }
+        
+        /* One-line flex container for presets */
+        .preset-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: nowrap;
+            gap: 4px; 
+            margin-bottom: 10px; /* Adjusted internal spacing */
+            overflow-x: auto;
+            padding-bottom: 3px;
+        }
+
+        /* Styling for the custom input section */
+        #custom-timer-setup {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px; 
+            margin-top: 10px; /* Adjusted internal spacing */
+            margin-bottom: 10px; /* Adjusted internal spacing */
+        }
+        #custom-minutes-input {
+            width: 50px; 
+            padding: 5px; 
+            border: 2px solid var(--TEXT);
+            border-radius: 4px;
+            text-align: center;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            color: var(--TEXT);
+            background-color: var(--BG);
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="timer-widget">
+        <div id="countdown" class="countdown">00:00:00</div>
+        <div class="preset-buttons">
+            <button class="timer-btn" onclick="setTimer(10)">10 MIN</button>
+            <button class="timer-btn" onclick="setTimer(30)">30 MIN</button>
+            <button class="timer-btn" onclick="setTimer(40)">40 MIN</button>
+            <button class="timer-btn" onclick="setTimer(240)">4 HRS</button>
+        </div>
+        <div id="custom-timer-setup">
+            <input type="number" id="custom-minutes-input" value="15" min="1" max="599">
+            <button class="timer-btn" onclick="setCustomTimer()">SET CUSTOM</button>
+        </div>
+        <div class="flex justify-center space-x-4">
+            <button id="start-pause-btn" class="timer-btn w-2/5" onclick="toggleTimer()">Start</button>
+            <button class="timer-btn w-2/5" onclick="resetTimer()">Reset</button>
+        </div>
+        <p id="timer-status" class="status"></p>
+    </div>
+
+    <script>
+        // Global variables for timer state
+        let totalSeconds = 0;
+        let secondsRemaining = 0;
+        let timerInterval = null;
+        let isPaused = true;
+        let chimeLoop = null; // Global variable for the repeating sound loop
+
+        const countdownDisplay = document.getElementById('countdown');
+        const startPauseBtn = document.getElementById('start-pause-btn');
+        const statusMessage = document.getElementById('timer-status');
+        const defaultMessage = ""; 
+
+        // Helper function to format seconds into HH:MM:SS
+        function formatTime(secs) {
+            const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+            const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+            const s = String(secs % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        // Starts the looping, melodic tune
+        function startTuneLoop() {
+            if (typeof Tone === 'undefined' || chimeLoop) return;
+            
+            // Define the 4-note ascending tune: C4, D4, E4, G4
+            const notes = ["C4", "D4", "E4", "G4"];
+            const durations = ["8n", "8n", "8n", "4n"];
+            
+            // Use PolySynth for a fuller sound
+            const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+
+            // Create a loop that repeats the melody every 1.5 seconds
+            chimeLoop = new Tone.Loop(time => {
+                // Play the 4 notes sequentially within the loop iteration
+                synth.triggerAttackRelease(notes[0], durations[0], time);
+                synth.triggerAttackRelease(notes[1], durations[1], time + 0.15);
+                synth.triggerAttackRelease(notes[2], durations[2], time + 0.3);
+                synth.triggerAttackRelease(notes[3], durations[3], time + 0.45);
+            }, "1.5s").start(0);
+
+            Tone.Transport.start();
+        }
+
+        // Stops the looping tune and cleans up Tone resources
+        function stopTuneLoop() {
+            if (chimeLoop) {
+                chimeLoop.stop();
+                chimeLoop.dispose();
+                chimeLoop = null;
+            }
+            // Stop the Tone transport if no other audio is running
+            if (Tone.Transport.state !== 'stopped') {
+                Tone.Transport.stop();
+            }
+        }
+
+
+        // Sets the timer for a given duration in minutes (used by presets)
+        function setTimer(minutes) {
+            clearInterval(timerInterval);
+            stopTuneLoop(); // Stop chime if running
+            totalSeconds = minutes * 60;
+            secondsRemaining = totalSeconds;
+            isPaused = true;
+
+            countdownDisplay.textContent = formatTime(secondsRemaining);
+            startPauseBtn.textContent = 'Start';
+            startPauseBtn.classList.remove('active-pause');
+            countdownDisplay.classList.remove('finished');
+            
+            statusMessage.textContent = `Set for ${minutes} min.`;
+            statusMessage.classList.remove('warning');
+            statusMessage.style.marginTop = '5px';
+        }
+
+        // Sets the timer based on the custom input field
+        function setCustomTimer() {
+            const inputElement = document.getElementById('custom-minutes-input');
+            let minutes = parseInt(inputElement.value);
+
+            if (isNaN(minutes) || minutes <= 0) {
+                statusMessage.textContent = "Please enter a valid time!";
+                statusMessage.classList.add('warning');
+                statusMessage.style.marginTop = '5px';
+                return;
+            }
+
+            if (minutes > 599) {
+                 statusMessage.textContent = "Max time is 599 min!";
+                 statusMessage.classList.add('warning');
+                 minutes = 599;
+                 inputElement.value = 599;
+                 statusMessage.style.marginTop = '5px';
+            }
+
+            setTimer(minutes);
+            statusMessage.textContent = `Custom set for ${minutes} min.`;
+        }
+
+        // Main function to toggle between Start and Pause
+        function toggleTimer() {
+            // Stop chime on any user interaction with Start/Pause/Continue
+            stopTuneLoop();
+
+            if (secondsRemaining <= 0 && totalSeconds === 0) {
+                statusMessage.textContent = "Set a time first!";
+                statusMessage.classList.add('warning');
+                statusMessage.style.marginTop = '5px';
+                return;
+            }
+
+            isPaused = !isPaused;
+
+            if (isPaused) {
+                clearInterval(timerInterval);
+                startPauseBtn.textContent = 'Continue';
+                startPauseBtn.classList.remove('active-pause');
+                statusMessage.textContent = 'Paused.';
+                statusMessage.classList.remove('warning');
+                statusMessage.style.marginTop = '5px';
+            } else {
+                startPauseBtn.textContent = 'Pause';
+                startPauseBtn.classList.add('active-pause');
+                statusMessage.textContent = 'Timer running...';
+                statusMessage.classList.remove('warning');
+                statusMessage.style.marginTop = '5px';
+
+                timerInterval = setInterval(updateTimer, 1000);
+            }
+        }
+
+        // Function called every second
+        function updateTimer() {
+            if (secondsRemaining > 0) {
+                secondsRemaining--;
+                countdownDisplay.textContent = formatTime(secondsRemaining);
+            } else {
+                clearInterval(timerInterval);
+                isPaused = true;
+                startPauseBtn.textContent = 'Start';
+                startPauseBtn.classList.remove('active-pause');
+                countdownDisplay.classList.add('finished');
+                statusMessage.textContent = 'TIME IS UP! 🥳';
+                statusMessage.classList.add('warning'); 
+                statusMessage.style.marginTop = '5px';
+
+                startTuneLoop(); // Start the repeating melodic tune
+            }
+        }
+
+        // Resets the timer completely
+        function resetTimer() {
+            clearInterval(timerInterval);
+            stopTuneLoop(); // Stop chime if running
+            totalSeconds = 0;
+            secondsRemaining = 0;
+            isPaused = true;
+            countdownDisplay.textContent = '00:00:00';
+            startPauseBtn.textContent = 'Start';
+            startPauseBtn.classList.remove('active-pause');
+            countdownDisplay.classList.remove('finished');
+            statusMessage.textContent = defaultMessage;
+            statusMessage.classList.remove('warning');
+            statusMessage.style.marginTop = '0'; // Remove margin for empty status
+            document.getElementById('custom-minutes-input').value = 15; 
+        }
+
+        // Initialize display on load
+        window.onload = function() {
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js';
+            document.head.appendChild(script);
+
+            resetTimer(); 
+        };
+
+    </script>
+
+</body>
+</html>
